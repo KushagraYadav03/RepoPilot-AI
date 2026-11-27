@@ -6,6 +6,15 @@ from app.core.config import settings
 from app.services.llm.base import BaseLLMProvider, LLMResponse
 
 
+import logging
+from google import genai
+from google.genai import types
+
+from app.core.config import settings
+from app.services.llm.base import BaseLLMProvider, LLMResponse
+
+logger = logging.getLogger("gemini")
+
 class GeminiProvider(BaseLLMProvider):
 
     def __init__(self):
@@ -39,6 +48,19 @@ class GeminiProvider(BaseLLMProvider):
 
         if not response.text:
             raise RuntimeError("Gemini returned an empty response")
+
+        # Log token usage if available (Gemini response may contain usage info)
+        try:
+            usage = getattr(response, "usage", None)
+            if usage and hasattr(usage, "total_tokens"):
+                logger.info(
+                    "Gemini request completed: model=%s tokens=%s",
+                    self.model,
+                    usage.total_tokens,
+                )
+        except Exception:
+            # Fail silently – logging should not break response
+            pass
 
         return LLMResponse(
             text=response.text,

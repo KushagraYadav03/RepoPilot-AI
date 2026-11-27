@@ -149,17 +149,20 @@ def refresh_repository(
 @router.get(
     "",
     response_model=list[RepositoryResponse],
+    dependencies=[
+        # Pagination parameters
+    ],
 )
 def list_repositories(
+    skip: int = Query(0, ge=0, description="Number of items to skip"),
+    limit: int = Query(20, ge=1, le=100, description="Max items to return"),
     db: Session = Depends(get_db),
     current_user: int = Depends(get_current_user_id),
 ):
     current_user_id = resolve_user_id(current_user)
-
-    return RepositoryService.list_repositories(
-        db,
-        current_user_id,
-    )
+    repos = RepositoryService.list_repositories(db, current_user_id)
+    # Apply pagination
+    return repos[skip:skip + limit]
 
 
 # =========================================================

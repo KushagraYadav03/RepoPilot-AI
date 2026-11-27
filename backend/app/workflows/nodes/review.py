@@ -1,0 +1,21 @@
+"""LangGraph node for reviewing code changes.
+
+The node consumes the analysis payload and decides what kind of patch (if any)
+should be generated.  In a full implementation it would call an LLM service.
+"""
+
+from typing import Any, Dict
+
+from app.core.workflow import WorkflowState, NodeStatus
+
+
+async def review(state: WorkflowState) -> WorkflowState:
+    state.set_node_status("review", NodeStatus.RUNNING)
+    # Placeholder review result
+    review_result: Dict[str, Any] = {
+        "action": "none",  # could be 'patch', 'skip', etc.
+        "details": "No changes required (placeholder).",
+    }
+    state.data["review"] = review_result
+    state.set_node_status("review", NodeStatus.SUCCESS)
+    return state

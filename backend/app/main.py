@@ -4,6 +4,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Depends
+from fastapi.middleware.cors import CORSMiddleware
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -51,11 +52,16 @@ async def lifespan(app: FastAPI):
     logger.info("RepoPilot AI application stopped")
 
 
+from app.middleware.latency import add_latency_header
+
 app = FastAPI(
     title=settings.app_name,
     debug=settings.debug,
     lifespan=lifespan,
 )
+
+# Add latency middleware for observability
+app.middleware("http")(add_latency_header)
 
 
 # ---------------------------------------------------------
@@ -74,6 +80,9 @@ app.include_router(reviews.router)
 
 app.include_router(test_generation.router)
 app.include_router(sandbox.router)
+from app.api.routes import workflows
+
+app.include_router(workflows.router)
 
 
 # ---------------------------------------------------------
