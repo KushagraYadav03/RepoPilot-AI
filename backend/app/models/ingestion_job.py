@@ -27,6 +27,7 @@ class IngestionJob(Base):
     )
 
     status: Mapped[str] = mapped_column(
+        
         String(20),
         nullable=False,
         default="pending",

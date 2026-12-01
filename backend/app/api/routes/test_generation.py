@@ -15,6 +15,8 @@ from app.schemas.test_generation import (
     GenerateTestsResponse,
 )
 
+from app.services.sandbox_service import SandboxExecutionError
+
 from app.services.test_generation_service import (
     TestGenerationService,
 )
@@ -54,6 +56,12 @@ async def generate_tests(
         )
 
         return generated_tests
+
+    except SandboxExecutionError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
 
     except ValueError as exc:
         raise HTTPException(

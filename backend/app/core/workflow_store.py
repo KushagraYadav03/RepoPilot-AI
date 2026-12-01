@@ -1,8 +1,4 @@
-"""In‑memory store for active workflow states.
 
-In a production system this would be persisted to a database, but for the
-purpose of the week‑7 prototype we keep a simple module‑level dictionary.
-"""
 
 import uuid
 from typing import Dict, Optional

@@ -241,8 +241,11 @@ def test_java_docker_command_uses_junit(
 
 class FakeProcess:
 
-    def __init__(self, stdout_data, stderr_data):
+    def __init__(self, stdout_data, stderr_data, exit_code=0):
         # This constructor must run inside an active event loop.
+        self.stdout_data = stdout_data
+        self.stderr_data = stderr_data
+        self.exit_code = exit_code
         self.stdout = asyncio.StreamReader()
         self.stderr = asyncio.StreamReader()
 
@@ -255,8 +258,12 @@ class FakeProcess:
         self.stderr.feed_eof()
 
     async def wait(self):
-        self.returncode = 0
-        return 0
+        self.returncode = self.exit_code
+        return self.exit_code
+
+    async def communicate(self):
+        self.returncode = self.exit_code
+        return self.stdout_data, self.stderr_data
 
     def kill(self):
         self.returncode = -9
@@ -282,6 +289,8 @@ def test_execute_returns_test_counts(
         )
 
         async def fake_create_subprocess_exec(*args, **kwargs):
+            if args[1] == "info":
+                return FakeProcess(b"27.5.1\n", b"")
             return fake_process
 
         monkeypatch.setattr(
@@ -300,6 +309,32 @@ def test_execute_returns_test_counts(
     assert "2 passed" in result.stdout
     assert result.timed_out is False
     assert result.output_limited is False
+
+
+def test_execute_reports_unavailable_docker_daemon(
+    service,
+    python_request,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        "app.services.sandbox_service.shutil.which",
+        lambda executable: "docker",
+    )
+
+    async def fake_create_subprocess_exec(*args, **kwargs):
+        return FakeProcess(
+            stdout_data=b"",
+            stderr_data=b"Docker daemon is not running",
+            exit_code=1,
+        )
+
+    monkeypatch.setattr(
+        "app.services.sandbox_service.asyncio.create_subprocess_exec",
+        fake_create_subprocess_exec,
+    )
+
+    with pytest.raises(SandboxExecutionError, match="Docker daemon is unavailable"):
+        asyncio.run(service.execute(python_request))
 
 
 def test_execute_raises_when_docker_is_missing(

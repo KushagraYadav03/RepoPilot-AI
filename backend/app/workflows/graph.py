@@ -30,7 +30,10 @@ async def _with_retries(node: Callable[[WorkflowState], asyncio.Future],
     attempts = 0
     while attempts <= max_retries:
         try:
-            return await node(state)
+            result = await node(state)
+            if state.error and state.error.startswith(f"{node.__name__} failed"):
+                state.error = None
+            return result
         except Exception as exc:  # noqa: BLE001 – generic for demo
             attempts += 1
             state.record_error(f"{node.__name__} failed (attempt {attempts}): {exc}")
@@ -47,12 +50,17 @@ async def run_workflow(state: WorkflowState) -> WorkflowState:
     The function updates the global ``workflow_store`` after each step so that the
     API can poll the current state.
     """
+    async def test_with_retries(workflow_state: WorkflowState) -> WorkflowState:
+        return await _with_retries(test, workflow_state)
+
+    test_with_retries.__name__ = "test"
+
     # Define the execution pipeline.  Nodes that are safe to retry are wrapped.
     pipeline: List[Callable[[WorkflowState], asyncio.Future]] = [
         retrieve,
         analyze,
         review,
-        lambda s: _with_retries(test, s),  # retryable test step
+        test_with_retries,
         approval,
         report,
     ]
@@ -66,12 +74,22 @@ async def run_workflow(state: WorkflowState) -> WorkflowState:
             original = getattr(node, "__closure__", [None])[0]
             if original:
                 node_name = original.cell_contents.__name__
+        if state.node_statuses.get(node_name) == NodeStatus.SUCCESS:
+            continue
         # Set status to queued before execution.
         state.set_node_status(node_name, NodeStatus.QUEUED)
         save_state(state)
         # Execute the node (await if coroutine).
-        state = await node(state)
+        try:
+            state = await node(state)
+        except Exception as exc:
+            state.record_error(f"{node_name} failed: {exc}")
+            state.set_node_status(node_name, NodeStatus.FAILURE)
+            save_state(state)
+            break
         save_state(state)
+        if state.node_statuses.get(node_name) == NodeStatus.AWAITING_APPROVAL:
+            break
         # If a node marked failure, abort the workflow.
         if state.error:
             break

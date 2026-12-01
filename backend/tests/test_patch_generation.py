@@ -6,7 +6,6 @@ import pytest
 from fastapi import HTTPException
 
 import app.services.patch_generation_service as patch_module
-
 from app.services.patch_generation_service import PatchGenerationService
 
 

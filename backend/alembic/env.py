@@ -37,6 +37,7 @@ def run_migrations_offline() -> None:
 
     with context.begin_transaction():
         context.run_migrations()
+        return
 
 
 def run_migrations_online() -> None:

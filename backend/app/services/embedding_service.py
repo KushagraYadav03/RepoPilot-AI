@@ -472,10 +472,10 @@ class EmbeddingService:
         model = self._get_model()
 
         vectors = list(
-            model.query_embed(
-                normalized_query
-            )
-        )
+                   model.query_embed(
+                       normalized_query
+                   )
+               )
 
         if len(vectors) != 1:
 

@@ -11,7 +11,6 @@ from app.schemas.github import (
     GitHubTreeResponse
 )
 
-
 router = APIRouter(
     prefix="/github",
     tags=["GitHub"]

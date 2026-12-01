@@ -442,6 +442,15 @@ def test_execution_timeout_stops_process_and_container(
         lambda executable: "docker",
     )
 
+    async def skip_docker_daemon_check(docker_path):
+        return None
+
+    monkeypatch.setattr(
+        service,
+        "_ensure_docker_daemon",
+        skip_docker_daemon_check,
+    )
+
     async def fake_create_subprocess_exec(*args, **kwargs):
 
         nonlocal process

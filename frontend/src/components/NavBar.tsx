@@ -33,6 +33,12 @@ const NavBar: React.FC = () => {
           <Button component={RouterLink} to="/reviews" color="inherit">
             Reviews
           </Button>
+          <Button component={RouterLink} to="/tests" color="inherit">
+            Tests
+          </Button>
+          <Button component={RouterLink} to="/workflows" color="inherit">
+            Workflows
+          </Button>
           {token ? (
             <Button onClick={logout} color="inherit">
               Logout

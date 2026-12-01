@@ -4,13 +4,18 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
+from fastapi.testclient import TestClient
 
+from app.api.routes import test_generation as test_generation_route
+from app.core.jwt import create_access_token
+from app.main import app
 from app.schemas.test_generation import (
     GenerateTestsRequest,
     TestFramework as Framework,
     TestLanguage as Language,
 )
 
+from app.services.sandbox_service import SandboxExecutionError
 from app.services.test_generation_service import (
     TestGenerationService as GenerationService,
 )
@@ -254,6 +259,36 @@ def test_reject_non_object_json():
         GenerationService._parse_llm_response(
             '["invalid"]'
         )
+
+
+def test_test_generation_reports_docker_unavailable(monkeypatch):
+    async def fail_execution(*args, **kwargs):
+        raise SandboxExecutionError(
+            "Docker daemon is unavailable. Start Docker Desktop and retry."
+        )
+
+    monkeypatch.setattr(
+        test_generation_route.test_generation_service,
+        "generate_tests",
+        fail_execution,
+    )
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/tests/generate",
+            headers={"Authorization": f"Bearer {create_access_token(1)}"},
+            json={
+                "source_code": "def add(a, b): return a + b",
+                "language": "python",
+                "framework": "pytest",
+                "execute_tests": True,
+            },
+        )
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == (
+        "Docker daemon is unavailable. Start Docker Desktop and retry."
+    )
 
 
 def test_reject_empty_generated_code():

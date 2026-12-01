@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { AUTH_EXPIRED_EVENT } from '../utils/api';
 
 interface AuthContextProps {
   token: string | null;
@@ -9,11 +10,12 @@ interface AuthContextProps {
 const AuthContext = createContext<AuthContextProps | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [token, setToken] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem('authToken'));
 
   useEffect(() => {
-    const stored = localStorage.getItem('authToken');
-    if (stored) setToken(stored);
+    const handleExpiredSession = () => setToken(null);
+    window.addEventListener(AUTH_EXPIRED_EVENT, handleExpiredSession);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleExpiredSession);
   }, []);
 
   const login = (newToken: string) => {

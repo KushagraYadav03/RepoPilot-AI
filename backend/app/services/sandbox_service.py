@@ -75,6 +75,8 @@ class SandboxService:
                 "Maximum output size must be greater than zero."
             )
 
+        await self._ensure_docker_daemon(docker_path)
+
         image = self._get_image(request.language)
 
         source_filename, test_filename = self._get_filenames(request)
@@ -332,6 +334,45 @@ class SandboxService:
             failed_tests=failed_tests,
             message=message,
         )
+
+    async def _ensure_docker_daemon(self, docker_path: str) -> None:
+        process = None
+
+        try:
+            process = await asyncio.create_subprocess_exec(
+                docker_path,
+                "info",
+                "--format",
+                "{{.ServerVersion}}",
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            _, stderr = await asyncio.wait_for(
+                process.communicate(),
+                timeout=min(3, self.timeout),
+            )
+        except asyncio.TimeoutError as exc:
+            if process is not None:
+                await self._terminate_process(process)
+            raise SandboxExecutionError(
+                "Docker daemon did not respond. Start Docker Desktop and retry."
+            ) from exc
+        except OSError as exc:
+            if process is not None:
+                await self._terminate_process(process)
+            raise SandboxExecutionError(
+                "Unable to communicate with Docker. Start Docker Desktop and retry."
+            ) from exc
+
+        if process.returncode != 0:
+            logger.warning(
+                "Docker daemon check failed with exit code %s: %s",
+                process.returncode,
+                stderr.decode("utf-8", errors="replace").strip()[:500],
+            )
+            raise SandboxExecutionError(
+                "Docker daemon is unavailable. Start Docker Desktop and retry."
+            )
 
     # ================================================
     # TEST RESULT COUNT EXTRACTION

@@ -10,13 +10,15 @@ import IngestionPage from './pages/IngestionPage';
 import ChatPage from './pages/ChatPage';
 import ConversationsPage from './pages/ConversationsPage';
 import ReviewsPage from './pages/ReviewsPage';
+import TestGenerationPage from './pages/TestGenerationPage';
+import WorkflowsPage from './pages/WorkflowsPage';
 import { useAuth } from './auth/AuthContext';
 
 const App: React.FC = () => {
   const { token } = useAuth();
-  const PrivateRoute = ({ children }: { children: JSX.Element }) => {
-    return token ? children : <Navigate to="/login" replace />;
-  };
+
+  const PrivateRoute = ({ children }: { children: JSX.Element }) =>
+    token ? children : <Navigate to="/login" replace />;
 
   return (
     <React.Fragment>
@@ -72,6 +74,22 @@ const App: React.FC = () => {
               element={
                 <PrivateRoute>
                   <ReviewsPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/tests"
+              element={
+                <PrivateRoute>
+                  <TestGenerationPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/workflows"
+              element={
+                <PrivateRoute>
+                  <WorkflowsPage />
                 </PrivateRoute>
               }
             />

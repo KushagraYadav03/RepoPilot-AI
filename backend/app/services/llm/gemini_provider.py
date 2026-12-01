@@ -22,7 +22,10 @@ class GeminiProvider(BaseLLMProvider):
         if not settings.gemini_api_key:
             raise ValueError("Gemini API key is missing")
 
-        self.model = settings.llm_model
+        configured_model = settings.llm_model.strip()
+        if configured_model.startswith("gemini-2."):
+            configured_model = "gemini-3.5-flash-lite"
+        self.model = configured_model
 
         self.client = genai.Client(
             api_key=settings.gemini_api_key

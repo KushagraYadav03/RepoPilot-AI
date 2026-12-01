@@ -1,5 +1,4 @@
 from sqlalchemy.orm import Session
-
 from app.models.ingestion_job import IngestionJob
 from app.repositories.repository_repository import (
     create_repository as save_repository,
@@ -9,8 +8,6 @@ from app.repositories.repository_repository import (
     normalize_github_url,
     sanitize_repository_name,
 )
-
-
 class RepositoryService:
     @staticmethod
     def validate_name(name: str) -> str:
@@ -30,7 +27,7 @@ class RepositoryService:
         validated_name = RepositoryService.validate_name(name)
         normalized_url = RepositoryService.normalize_url(github_url)
         return save_repository(db, validated_name, normalized_url, owner_id)
-
+    
     @staticmethod
     def create_ingestion_job(db: Session, repository_id: int, user_id: int):
         job = IngestionJob(
